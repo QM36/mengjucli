@@ -1,0 +1,25 @@
+{
+  "name": "mengjucli",
+  "version": "1.0.0",
+  "description": "命令行 AI 助手",
+  "main": "dist/index.js",
+  "type": "module",
+  "bin": {
+    "mengjucli": "./dist/cli.js"
+  },
+  "scripts": {
+    "build": "tsc",
+    "dev": "tsx src/cli.ts",
+    "start": "node dist/cli.js"
+  },
+  "dependencies": {
+    "openai": "^4.28.0",
+    "zod": "^3.22.0",
+    "@modelcontextprotocol/sdk": "^1.0.0"
+  },
+  "devDependencies": {
+    "@types/node": "^20.0.0",
+    "tsx": "^4.7.0",
+    "typescript": "^5.3.0"
+  }
+}
