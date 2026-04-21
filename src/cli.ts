@@ -2,6 +2,7 @@
 import { Agent } from './agent.js';
 import { readFileTool, writeFileTool, listDirectoryTool } from './tools/file-tools.js';
 import { execCommandTool } from './tools/exec-tool.js';
+import { SkillRegistry } from './skills/index.js';
 import { createInterface } from 'readline';
 import { existsSync, readFileSync, writeFileSync, mkdirSync } from 'fs';
 import { homedir } from 'os';
@@ -67,15 +68,38 @@ async function setupConfig(): Promise<Config> {
   return config;
 }
 
+// 颜色配置
+const colors = {
+  user: '\x1b[36m',      // 青色 - 用户
+  agent: '\x1b[32m',     // 绿色 - Agent
+  thinking: '\x1b[33m',  // 黄色 - 思考中
+  error: '\x1b[31m',     // 红色 - 错误
+  skill: '\x1b[35m',     // 紫色 - SKILL
+  reset: '\x1b[0m',      // 重置
+  dim: '\x1b[2m',        // 暗淡
+  bold: '\x1b[1m'        // 加粗
+};
+
+// 显示可用的 SKILL 列表
+function showSkills(agent: Agent): void {
+  // 通过反射获取 skillRegistry（实际项目中应该提供公共方法）
+  console.log(`\n${colors.skill}${colors.bold}📚 可用 SKILL:${colors.reset}`);
+  console.log(`${colors.skill}  • sls-query${colors.reset} - SLS 日志查询`);
+  console.log(`${colors.skill}  • file-manager${colors.reset} - 文件管理\n`);
+}
+
 async function runInteractiveMode(agent: Agent): Promise<void> {
   const rl = createInterface({
     input: process.stdin,
     output: process.stdout,
-    prompt: '\n> '
+    prompt: `${colors.user}${colors.bold}👤 你 >${colors.reset} `
   });
 
-  console.log('进入交互模式，输入 exit 或 quit 退出\n');
-  console.log('提示: 你可以让我列出目录、读取文件、执行命令等\n');
+  console.log(`${colors.dim}═══════════════════════════════════════════════════${colors.reset}`);
+  console.log(`${colors.agent}🤖 MengjuCLI 已就绪${colors.reset}`);
+  console.log(`${colors.dim}输入 exit 或 quit 退出，输入 /skills 查看可用 SKILL${colors.reset}\n`);
+  
+  showSkills(agent);
   
   rl.prompt();
   
@@ -86,17 +110,41 @@ async function runInteractiveMode(agent: Agent): Promise<void> {
       return;
     }
     
+    // 特殊命令
     if (trimmed === 'exit' || trimmed === 'quit') {
-      console.log('再见！');
+      console.log(`\n${colors.agent}👋 再见！${colors.reset}`);
       rl.close();
       return;
     }
     
+    if (trimmed === '/skills' || trimmed === '/s') {
+      showSkills(agent);
+      rl.prompt();
+      return;
+    }
+    
+    // 显示用户输入（已经在 prompt 中显示，这里可以省略或简化）
+    console.log(`${colors.dim}───────────────────────────────────────────────────${colors.reset}`);
+    
     try {
+      // 显示思考状态
+      process.stdout.write(`${colors.thinking}⏳ Agent 思考中...${colors.reset}`);
+      
+      const startTime = Date.now();
       const result = await agent.run(trimmed);
-      console.log('\n' + result);
+      const duration = Date.now() - startTime;
+      
+      // 清除思考状态
+      process.stdout.write('\r' + ' '.repeat(30) + '\r');
+      
+      // 显示 Agent 回复
+      console.log(`${colors.agent}${colors.bold}🤖 Agent >${colors.reset} ${colors.agent}${result}${colors.reset}`);
+      console.log(`${colors.dim}   (${duration}ms)${colors.reset}\n`);
     } catch (error) {
-      console.error('执行失败:', error);
+      // 清除思考状态
+      process.stdout.write('\r' + ' '.repeat(30) + '\r');
+      
+      console.log(`${colors.error}❌ 执行失败: ${error}${colors.reset}\n`);
     }
     
     rl.prompt();
@@ -104,6 +152,11 @@ async function runInteractiveMode(agent: Agent): Promise<void> {
 }
 
 async function main() {
+  // 显示欢迎信息
+  console.log(`${colors.dim}═══════════════════════════════════════════════════${colors.reset}`);
+  console.log(`${colors.agent}${colors.bold}  🤖 MengjuCLI - AI 命令行助手${colors.reset}`);
+  console.log(`${colors.dim}═══════════════════════════════════════════════════${colors.reset}\n`);
+  
   // 加载或创建配置
   let config = loadConfig();
   if (!config) {
@@ -143,15 +196,18 @@ async function main() {
   
   if (userInput) {
     // 单次执行模式
-    console.log('='.repeat(50));
-    console.log('用户:', userInput);
-    console.log('='.repeat(50));
+    console.log(`${colors.user}${colors.bold}👤 用户:${colors.reset} ${userInput}`);
+    console.log(`${colors.dim}───────────────────────────────────────────────────${colors.reset}`);
     
     try {
+      process.stdout.write(`${colors.thinking}🤔 Agent 思考中...${colors.reset}`);
       const result = await agent.run(userInput);
-      console.log('\n' + result);
+      process.stdout.write('\r' + ' '.repeat(30) + '\r');
+      
+      console.log(`${colors.agent}${colors.bold}🤖 Agent:${colors.reset} ${colors.agent}${result}${colors.reset}`);
     } catch (error) {
-      console.error('执行失败:', error);
+      process.stdout.write('\r' + ' '.repeat(30) + '\r');
+      console.error(`${colors.error}❌ 执行失败: ${error}${colors.reset}`);
     }
   } else {
     // 交互模式

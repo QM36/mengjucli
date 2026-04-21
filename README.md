@@ -1,21 +1,97 @@
-# Node.js Agent 核心框架
+# MengjuCLI
 
-一个轻量级的 Agent 框架，支持工具调用、记忆管理和多轮对话。
+一个命令行 AI 助手，基于轻量级 Agent 框架，支持工具调用、记忆管理和多轮对话。
 
 ## 功能特性
 
+- **交互式对话**: 支持交互模式和单次执行模式
 - **工具系统**: 可注册、发现和执行工具
 - **记忆管理**: 自动维护对话上下文
-- **LLM 集成**: 支持 OpenAI GPT 模型
-- **循环执行**: ReAct 风格的观察-思考-行动循环
+- **LLM 集成**: 支持阿里云 DashScope API
 - **类型安全**: TypeScript 编写
+
+## 快速开始
+
+### 1. 安装
+
+```bash
+npm install
+npm run build
+```
+
+### 2. 首次配置
+
+首次运行时会提示配置 API 信息，配置将保存在 `~/.mengjucli/config.json`：
+
+```bash
+npm link
+mengjucli
+```
+
+npm link做的事情：
+1. 在全局 npm 目录创建软链接
+/usr/local/lib/node_modules/mengjucli → 当前目录
+
+2. 在系统 PATH 创建可执行文件
+/usr/local/bin/mengjucli → dist/cli.js
+
+3. package.json 的 bin 字段告诉 npm
+```
+"bin": {
+  "mengjucli": "./dist/cli.js"
+}
+```
+
+按提示输入：
+- `DASHSCOPE_API_KEY`: 阿里云 DashScope API Key（格式如 `sk-xxx`）
+- `模型名称`: 默认 `qwen-max`，也可选择其他模型
+
+配置文件示例（`~/.mengjucli/config.json`）：
+
+```json
+{
+  "apiKey": "sk-your-api-key",
+  "model": "qwen-max",
+  "baseURL": "https://dashscope.aliyuncs.com/compatible-mode/v1"
+}
+```
+
+### 3. 使用方法
+
+**交互模式**（无参数）：
+
+```bash
+mengjucli
+
+> "请列出当前目录的内容"
+```
+
+**单次执行模式**（带参数）：
+
+```bash
+# 列出当前目录
+npx mengjucli "请列出当前目录的内容"
+
+# 读取文件
+npx mengjucli "读取 package.json 文件"
+
+# 创建文件
+npx mengjucli "创建一个 hello.txt 文件，内容是 Hello World"
+```
+
+## 可用工具
+
+- `read_file`: 读取文件内容
+- `write_file`: 写入文件内容
+- `list_directory`: 列出目录内容
+- `exec_command`: 执行系统命令（谨慎使用，会提示确认）
 
 ## 项目结构
 
 ```
-agent-core/
+mengjucli/
 ├── src/
-│   ├── index.ts           # 入口和示例
+│   ├── cli.ts             # CLI 入口
 │   ├── agent.ts           # Agent 核心类
 │   ├── types.ts           # 类型定义
 │   ├── tool-registry.ts   # 工具注册表
@@ -26,33 +102,6 @@ agent-core/
 │       └── exec-tool.ts   # 命令执行工具
 ├── package.json
 └── tsconfig.json
-```
-
-## 快速开始
-
-### 1. 安装依赖
-
-```bash
-npm install
-```
-
-### 2. 设置环境变量
-
-```bash
-export OPENAI_API_KEY="your-api-key"
-```
-
-### 3. 运行示例
-
-```bash
-# 列出当前目录
-npx tsx src/index.ts "请列出当前目录的内容"
-
-# 读取文件
-npx tsx src/index.ts "读取 package.json 文件"
-
-# 创建文件
-npx tsx src/index.ts "创建一个 hello.txt 文件，内容是 Hello World"
 ```
 
 ## 创建自定义工具
@@ -79,29 +128,3 @@ const myTool: Tool = {
 // 注册工具
 agent.registerTool(myTool);
 ```
-
-## 架构说明
-
-```
-用户输入
-    ↓
-Agent.run()
-    ↓
-┌─────────────────┐
-│   循环执行       │
-│  1. 调用 LLM    │
-│  2. 检查工具调用 │
-│  3. 执行工具    │
-│  4. 返回结果    │
-└─────────────────┘
-    ↓
-最终回复
-```
-
-## 扩展方向
-
-1. **MCP 集成**: 连接外部 MCP 服务器
-2. **持久化存储**: 使用数据库保存记忆
-3. **多 Agent 协作**: Agent 间通信机制
-4. **流式响应**: 支持 SSE 实时输出
-5. **可视化界面**: Web UI 交互
